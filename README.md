@@ -51,7 +51,7 @@ I built both sides myself. The frontend is a React and TypeScript single-page ap
 - **Payments follow a state machine.** A refunded payment is final, a paid one cannot jump to failed, and a cancelled order cannot be marked paid.
 - **Revenue has one definition.** Every dashboard uses the same helper, so the numbers agree.
 
-> **Honest scope.** Money is stored as floating-point numbers, and the browser keeps the access token in `localStorage`. The login lockout lives in the memory of one process. The [Engineering notes](#-engineering-notes) list these and what I would change.
+> **Honest scope.** Money is stored as floating-point numbers, and the browser keeps the access token in `localStorage`. The login lockout lives in the memory of one process.
 
 <img src="assets/divider.svg" width="100%" alt="">
 
@@ -410,18 +410,6 @@ src/
 | **Ad tracking must never break checkout** | Meta events are saved as `pending` first, sent with an 8 second timeout, deduplicated by a unique event ID and retried up to 5 times by a sweep. Every call swallows its own errors. |
 | **Admin sessions were throttled mid-work** | The general rate limit skips requests that carry a valid access token. Login stays fully limited. The lockout is per IP, so nobody can lock the real admin out by guessing their email. |
 | **Browser and server both report a Purchase** | They share one `event_id`. For cash on delivery the server returns it so the browser can fire the matching Pixel event, and for online orders the event fires at approval. |
-
-### What I would change today
-
-I list these on purpose. They are real limits of the version that is live.
-
-- **Money type.** Amounts are floats, not integer minor units. That is fine for whole-Taka prices and wrong for sub-unit prices. I use integer paisa in my later work, for example in Dokani.
-- **Token storage.** The access token is kept in `localStorage`. I would keep it in memory only and rely on the refresh cookie, as I did in [gramer-bazar-project](https://github.com/MHR-RONY/gramer-bazar-project).
-- **Shared limiter store.** The login lockout counters live in one process's memory. Several instances would need Redis.
-- **Transactions.** Stock and coupon rollback are done by hand. On a replica set I would use one transaction.
-- **Float rounding.** Percent coupons round to two decimals in one place and differently elsewhere. One rounding helper would remove the mixed rules.
-- **Audit trail.** Order status changes write an `OrderAuditLog` row with the acting admin, the action and the before and after status. The write is best effort, so a failed audit write is logged and does not undo the change. A payment-note history and an audit row for every other admin action would be the next step.
-- **Test run.** The suite needs a private harness with an in-memory database, so it cannot be run from this repository.
 
 <img src="assets/divider.svg" width="100%" alt="">
 
